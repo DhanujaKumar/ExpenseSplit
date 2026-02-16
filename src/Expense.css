@@ -1,0 +1,114 @@
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: #f4f6f9;
+  color: black;
+
+}
+
+.expense-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.expense-card {
+  background: #ffffff;
+  width: 420px;
+  padding: 30px;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.expense-card h2 {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.expense-card input {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  font-size: 14px;
+  box-sizing: border-box;
+    background-color: white; 
+  color: black; 
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+
+.add-btn {
+  width: 40px;
+  height: 40px;
+  background: #9866c9;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 18px;
+  font-size: small;
+}
+
+.add-btn:hover {
+  background-color: #70627d;
+}
+
+.paid-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.paid-row label {
+  flex: 1;
+  font-size: 14px;
+}
+
+.paid-row input {
+  flex: 1;
+}
+
+.members-list {
+  max-height: 120px;
+  overflow-y: auto;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  padding: 5px;
+  margin-bottom: 15px;
+}
+
+.member-item {
+  padding: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.member-item:hover {
+  background-color: #f0f0f0;
+}
+
+.split-btn {
+  width: 100%;
+  padding: 10px;
+  background-color:#9866c9;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.split-btn:hover {
+  background-color:#70627d;
+}
