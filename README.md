@@ -102,8 +102,8 @@ This ensures minimum transactions are required to settle all debts.
 
 ### 1️⃣ Clone Repository
 ```bash
-git clone https://github.com/DhanujaKumar/Split_Expense.git
-cd Split_Expense
+git clone https://github.com/DhanujaKumar/ExpenseSplit.git
+cd ExpenseSplit
 ```
 
 ### 2️⃣ Backend Setup
@@ -141,6 +141,11 @@ SPLIT-EXPENSE/
 │
 ├── src/
 │   ├── assets/
+│   │
+│   ├── utils/                
+│   │   └── settlement.js
+|       
+│   │
 │   ├── AddPeople.css
 │   ├── AddPeople.jsx
 │   ├── App.css
@@ -161,6 +166,7 @@ SPLIT-EXPENSE/
 ├── package-lock.json
 ├── vite.config.js
 └── README.md
+
 ```
 
 ---
