@@ -128,7 +128,7 @@ npm install
 
 
 ```
-SPLIT-EXPENSE/
+ExpenseSplit/
 │
 ├── backend/
 │   ├── node_modules/
