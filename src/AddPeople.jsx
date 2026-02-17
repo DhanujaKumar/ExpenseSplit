@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
+import { calculateSettlement } from "./utils/settlement";
 import "./AddPeople.css";
 
 function AddPeople() {
@@ -8,28 +9,38 @@ function AddPeople() {
   const navigate = useNavigate();
   const expenseData = location.state;
 
-  const { groupName, amount, creditors } = expenseData;
   const currentUser = JSON.parse(localStorage.getItem("user"));
 
   const [users, setUsers] = useState([]);
   const [showSearch, setShowSearch] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [debtors, setDebtors] = useState([]);
+  const [participants, setParticipants] = useState([]);
   const [splitType, setSplitType] = useState("even");
   const [customAmounts, setCustomAmounts] = useState({});
-  const [participants, setParticipants] = useState([]);
   const [summary, setSummary] = useState([]);
   const [transactions, setTransactions] = useState([]);
+
+  useEffect(() => {
+    if (!expenseData) {
+      navigate("/expense");
+    }
+  }, [expenseData, navigate]);
+
+  if (!expenseData) return null;
+
+  const { groupName, amount, creditors } = expenseData;
 
   useEffect(() => {
     axios
       .get("http://localhost:5000/api/users")
       .then((res) => {
         const creditorIds = creditors.map((c) => c.id);
-        const filtered = res.data.filter((user) => !creditorIds.includes(user.id));
+        const filtered = res.data.filter(
+          (user) => !creditorIds.includes(user.id)
+        );
         setUsers(filtered);
       })
-      
       .catch((err) => console.error(err));
   }, [creditors]);
 
@@ -76,7 +87,7 @@ function AddPeople() {
     setParticipants(allParticipants);
   }, [debtors, creditors, currentUser]);
 
-  const handleSplit = () => {
+  const handleSplit = async () => {
     const total = parseFloat(amount);
 
     if (!total || total <= 0) {
@@ -84,107 +95,28 @@ function AddPeople() {
       return;
     }
 
-    const totalPaid = participants.reduce(
-      (sum, p) => sum + p.paid,
-      0
-    );
-
-    if (Math.abs(totalPaid - total) > 0.01) {
-      alert("Total paid must equal total amount.");
-      return;
-    }
-
-    const updatedParticipants = [...participants];
-
-    if (splitType === "even") {
-      const n = updatedParticipants.length;
-      const iniShare = parseFloat((total / n).toFixed(2));
-      let distributed = 0;
-
-      updatedParticipants.forEach((p, index) => {
-        let share = iniShare;
-
-        if (index === n - 1) {
-          share = parseFloat((total - distributed).toFixed(2));
-        }
-
-        distributed += share;
-        p.share = share;
-        p.net = parseFloat((p.paid - share).toFixed(2));
-      });
-    }
-
-    if (splitType === "custom") {
-      let customTotal = 0;
-
-      updatedParticipants.forEach((p) => {
-        const share = parseFloat(customAmounts[p.id] || 0);
-        p.share = share;
-        customTotal += share;
-      });
-
-      if (Math.abs(customTotal - total) > 0.01) {
-        alert("Custom split must equal total amount");
-        return;
-      }
-
-      updatedParticipants.forEach((p) => {
-        p.net = parseFloat((p.paid - p.share).toFixed(2));
-      });
-    }
-
-    setSummary(updatedParticipants);
-
-    const creditorsList = updatedParticipants
-      .filter((p) => p.net > 0)
-      .map((p) => ({ ...p }))
-      .sort((a, b) => b.net - a.net);
-
-    const debtorsList = updatedParticipants
-      .filter((p) => p.net < 0)
-      .map((p) => ({ ...p }))
-      .sort((a, b) => a.net - b.net);
-
-    const result = [];
-    let i = 0,
-      j = 0;
-
-    while (i < debtorsList.length && j < creditorsList.length) {
-      const debtor = debtorsList[i];
-      const creditor = creditorsList[j];
-
-      const settleAmount = Math.min(
-        Math.abs(debtor.net),
-        creditor.net
+    try {
+      const result = calculateSettlement(
+        participants,
+        total,
+        splitType,
+        customAmounts
       );
 
-      result.push({
-        from: debtor.name,
-        to: creditor.name,
-        amount: settleAmount.toFixed(2),
+      setSummary(result.summary);
+      setTransactions(result.transactions);
+
+      await axios.post("http://localhost:5000/api/expenses", {
+        groupName,
+        totalAmount: total,
+        createdBy: currentUser.id,
+        participants: result.summary,
       });
 
-      debtor.net += settleAmount;
-      creditor.net -= settleAmount;
-
-      if (Math.abs(debtor.net) < 0.01) i++;
-      if (Math.abs(creditor.net) < 0.01) j++;
+      console.log("Expense saved successfully");
+    } catch (error) {
+      alert(error.message);
     }
-
-    setTransactions(result);
-    axios.post("http://localhost:5000/api/expenses", {
-  groupName,
-  totalAmount: total,
-  createdBy: currentUser.id,
-  participants: updatedParticipants
-})
-.then(res => {
-  console.log("Expense saved successfully");
-})
-.catch(err => {
-  console.error("Error saving expense:", err);
-});
-
   };
 
   return (
@@ -216,11 +148,8 @@ function AddPeople() {
 
             <div className="search-results">
               {users
-                .filter(
-                  (user) =>
-                    user.name
-                      .toLowerCase()
-                      .includes(searchTerm.toLowerCase())
+                .filter((user) =>
+                  user.name.toLowerCase().includes(searchTerm.toLowerCase())
                 )
                 .map((user) => (
                   <div
@@ -247,7 +176,6 @@ function AddPeople() {
         )}
 
         <h3>Split Type</h3>
-
         <select
           value={splitType}
           onChange={(e) => setSplitType(e.target.value)}
@@ -265,7 +193,7 @@ function AddPeople() {
                 <input
                   type="number"
                   className="small-input"
-                  value= {customAmounts[p.id] || ""}
+                  value={customAmounts[p.id] || ""}
                   onChange={(e) =>
                     setCustomAmounts({
                       ...customAmounts,
@@ -287,7 +215,7 @@ function AddPeople() {
             <h3>Split Details</h3>
             {summary.map((p) => (
               <div key={p.id} className="summary-item">
-                <span><strong>{p.name}</strong></span>
+                <strong>{p.name}</strong>
                 <span>Paid: ₹{p.paid.toFixed(2)}</span>
                 <span>Share: ₹{p.share.toFixed(2)}</span>
                 <span
